@@ -358,32 +358,44 @@
       <div class="flex h-[82dvh] max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl border border-zinc-800 bg-surface-900 shadow-2xl sm:rounded-3xl">
         <div class="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
           <div>
-            <h2 class="text-sm font-semibold text-white">Galeri & Log Upload</h2>
-            <p class="text-[11px] text-zinc-400">Foto & video sesi ini • maks. 50 item terbaru</p>
+            <h2 class="text-sm font-semibold text-white">Galeri Bersama & Log</h2>
+            <p class="text-[11px] text-zinc-400">Lihat hasil Google Drive bersama & sesi lokal</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="clearLogBtn" type="button" class="rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-700">Bersihkan</button>
+            <button id="refreshDriveBtn" type="button" title="Muat ulang dari Google Drive" class="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30 hover:bg-emerald-500/30 active:scale-95">Muat Ulang</button>
+            <button id="clearLogBtn" type="button" class="hidden rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-700">Bersihkan</button>
             <button id="closeLogBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">✕</button>
           </div>
         </div>
 
-        <!-- Tabs: Galeri / Log -->
-        <div class="flex items-center justify-between gap-2 border-b border-zinc-800/80 bg-surface-950/50 px-3 py-2">
-          <div class="grid grid-cols-2 rounded-xl bg-surface-800 p-0.5 ring-1 ring-zinc-700/70">
-            <button id="tabGalleryBtn" type="button" class="rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition">Galeri</button>
-            <button id="tabLogBtn" type="button" class="rounded-lg px-3 py-1 text-[11px] font-semibold text-zinc-300 transition hover:text-white">Log Upload</button>
+        <!-- Tabs: Drive Bersama / Sesi Ini / Log -->
+        <div class="flex flex-col gap-2 border-b border-zinc-800/80 bg-surface-950/50 px-3 py-2">
+          <div class="grid grid-cols-3 gap-1 rounded-xl bg-surface-800 p-0.5 ring-1 ring-zinc-700/70">
+            <button id="tabDriveBtn" type="button" class="rounded-lg bg-emerald-500 py-1.5 text-[11px] font-semibold text-zinc-950 transition">Drive Bersama</button>
+            <button id="tabGalleryBtn" type="button" class="rounded-lg py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:text-white">Sesi Ini</button>
+            <button id="tabLogBtn" type="button" class="rounded-lg py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:text-white">Log Upload</button>
           </div>
-          <div id="galleryFilterGroup" class="flex items-center gap-1">
-            <button type="button" data-gfilter="all" class="gfilter-btn rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">Semua</button>
-            <button type="button" data-gfilter="photo" class="gfilter-btn rounded-lg bg-zinc-800 px-2 py-1 text-[10px] font-medium text-zinc-300">Foto</button>
-            <button type="button" data-gfilter="video" class="gfilter-btn rounded-lg bg-zinc-800 px-2 py-1 text-[10px] font-medium text-zinc-300">Video</button>
+          <div id="galleryFilterGroup" class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1">
+              <button type="button" data-gfilter="all" class="gfilter-btn rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">Semua</button>
+              <button type="button" data-gfilter="photo" class="gfilter-btn rounded-lg bg-zinc-800 px-2.5 py-1 text-[10px] font-medium text-zinc-300">Foto</button>
+              <button type="button" data-gfilter="video" class="gfilter-btn rounded-lg bg-zinc-800 px-2.5 py-1 text-[10px] font-medium text-zinc-300">Video</button>
+            </div>
+            <span id="driveSyncLabel" class="truncate text-[10px] text-zinc-400">Siap memuat</span>
           </div>
         </div>
 
-        <!-- Gallery Grid View -->
-        <div id="galleryView" class="flex-1 overflow-y-auto p-3">
+        <!-- Shared Google Drive Gallery View -->
+        <div id="driveGalleryView" class="flex-1 overflow-y-auto p-3">
+          <div id="driveStatusBox" class="hidden mb-2.5 rounded-xl bg-zinc-800/80 px-3 py-2 text-[11px] leading-relaxed text-zinc-300 ring-1 ring-zinc-700"></div>
+          <div id="driveGalleryGrid" class="grid grid-cols-3 gap-2"></div>
+          <div id="driveGalleryEmpty" class="py-12 text-center text-xs text-zinc-500">Tekan Muat Ulang untuk melihat foto & video dari folder Google Drive bersama.</div>
+        </div>
+
+        <!-- Local Session Gallery Grid View -->
+        <div id="galleryView" class="hidden flex-1 overflow-y-auto p-3">
           <div id="galleryGrid" class="grid grid-cols-3 gap-2"></div>
-          <div id="galleryEmpty" class="py-12 text-center text-xs text-zinc-500">Belum ada foto atau video yang diambil.</div>
+          <div id="galleryEmpty" class="py-12 text-center text-xs text-zinc-500">Belum ada foto atau video yang diambil di sesi ini.</div>
         </div>
 
         <!-- Log List View -->
@@ -409,6 +421,7 @@
       <div class="relative flex flex-1 items-center justify-center overflow-hidden p-3">
         <img id="viewerImg" alt="Pratinjau media" class="hidden max-h-full max-w-full rounded-xl object-contain" />
         <video id="viewerVideo" controls playsinline class="hidden max-h-full max-w-full rounded-xl bg-black"></video>
+        <iframe id="viewerDriveIframe" title="Pratinjau video Drive" allow="autoplay; fullscreen" class="hidden h-full max-h-[65dvh] w-full rounded-xl border border-zinc-800 bg-black"></iframe>
 
         <button id="viewerPrevBtn" type="button" title="Sebelumnya" class="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/20 backdrop-blur-sm transition hover:bg-black/85 active:scale-95">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -421,8 +434,9 @@
       <div class="safe-bottom flex shrink-0 items-center justify-between gap-2 border-t border-zinc-800/80 bg-surface-950/90 px-4 pt-2.5">
         <span id="viewerCounter" class="text-[11px] font-medium text-zinc-400">1 / 1</span>
         <div class="flex items-center gap-2">
+          <a id="viewerDriveBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden rounded-xl bg-zinc-800 px-3 py-2 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/30 transition hover:bg-sky-500/15 active:scale-95">Buka Drive</a>
           <button id="viewerDeleteBtn" type="button" class="rounded-xl bg-zinc-800 px-3 py-2 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30 transition hover:bg-rose-500/15 active:scale-95">Hapus</button>
-          <a id="viewerDownloadBtn" download="" href="#" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-95">Unduh</a>
+          <a id="viewerDownloadBtn" download="" href="#" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-95">Unduh</a>
         </div>
       </div>
     </div>
@@ -486,15 +500,54 @@
                 Salin Kode
               </button>
             </div>
-            <pre id="gasCodeBlock" class="max-h-40 overflow-auto rounded-lg bg-surface-900 p-2 text-[10px] leading-relaxed text-zinc-300">function doPost(e) {
+            <pre id="gasCodeBlock" class="max-h-40 overflow-auto rounded-lg bg-surface-900 p-2 text-[10px] leading-relaxed text-zinc-300">var DEFAULT_FOLDER_ID = "1-8hp9HHY3Ynx-tqvfQ2bJHuaQEkdzlLJ";
+
+function doGet(e) {
+  var p = (e &amp;&amp; e.parameter) || {};
+  var folderId = (p.folderId || DEFAULT_FOLDER_ID).trim();
+  if (p.action === "list") {
+    var limit = Math.min(Number(p.limit) || 60, 100);
+    var folder = DriveApp.getFolderById(folderId);
+    var it = folder.getFiles();
+    var items = [];
+    while (it.hasNext()) {
+      var f = it.next();
+      var mime = f.getMimeType() || "";
+      if (mime.indexOf("image/") !== 0 &amp;&amp; mime.indexOf("video/") !== 0) continue;
+      var id = f.getId();
+      items.push({
+        id: id,
+        name: f.getName(),
+        mimeType: mime,
+        type: mime.indexOf("video/") === 0 ? "video" : "photo",
+        size: f.getSize(),
+        createdAt: f.getDateCreated().toISOString(),
+        thumbnailUrl: "https://drive.google.com/thumbnail?id=" + id + "&amp;sz=w480",
+        mediaUrl: mime.indexOf("video/") === 0
+          ? "https://drive.google.com/file/d/" + id + "/preview"
+          : "https://drive.google.com/thumbnail?id=" + id + "&amp;sz=w1200",
+        viewUrl: f.getUrl(),
+        downloadUrl: "https://drive.google.com/uc?export=download&amp;id=" + id
+      });
+    }
+    items.sort(function (a, b) { return b.createdAt.localeCompare(a.createdAt); });
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, files: items.slice(0, limit) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, folderId: folderId }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
   var data = JSON.parse(e.postData.contents);
-  var folderId = data.folderId || "1-8hp9HHY3Ynx-tqvfQ2bJHuaQEkdzlLJ";
+  var folderId = (data.folderId || DEFAULT_FOLDER_ID).trim();
   var folder = DriveApp.getFolderById(folderId);
-  var raw = (data.data || data.base64 || "").replace(/^data:.*;base64,/, "");
-  var bytes = Utilities.base64Decode(raw);
-  var blob = Utilities.newBlob(bytes, data.mimeType || "image/jpeg", data.filename || ("cap_" + Date.now() + ".jpg"));
+  var raw = String(data.data || data.base64 || "");
+  var b64 = raw.indexOf(",") &gt;= 0 ? raw.split(",")[1] : raw;
+  var mime = data.mimeType || "image/jpeg";
+  var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, data.filename || ("FASTCAP_" + Date.now() + ".jpg"));
   var file = folder.createFile(blob);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, id: file.getId(), name: file.getName() }))
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, id: file.getId(), name: file.getName(), url: file.getUrl() }))
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
           </div>
@@ -553,8 +606,13 @@
         recMimeType: '',
         stats: { captured: 0, sending: 0, sent: 0, failed: 0 },
         logs: [],
-        drawerTab: 'gallery',
+        drawerTab: 'drive',
         galleryFilter: 'all',
+        driveItems: [],
+        driveLoading: false,
+        driveError: '',
+        driveLastSync: '',
+        viewerSource: 'drive',
         viewerIndex: -1,
         settings: loadSettings()
       };
@@ -618,8 +676,15 @@
         clearLogBtn: document.getElementById('clearLogBtn'),
         logModal: document.getElementById('logModal'),
         logList: document.getElementById('logList'),
+        tabDriveBtn: document.getElementById('tabDriveBtn'),
         tabGalleryBtn: document.getElementById('tabGalleryBtn'),
         tabLogBtn: document.getElementById('tabLogBtn'),
+        refreshDriveBtn: document.getElementById('refreshDriveBtn'),
+        driveSyncLabel: document.getElementById('driveSyncLabel'),
+        driveGalleryView: document.getElementById('driveGalleryView'),
+        driveStatusBox: document.getElementById('driveStatusBox'),
+        driveGalleryGrid: document.getElementById('driveGalleryGrid'),
+        driveGalleryEmpty: document.getElementById('driveGalleryEmpty'),
         galleryFilterGroup: document.getElementById('galleryFilterGroup'),
         galleryView: document.getElementById('galleryView'),
         galleryGrid: document.getElementById('galleryGrid'),
@@ -630,6 +695,8 @@
         viewerStatusBadge: document.getElementById('viewerStatusBadge'),
         viewerImg: document.getElementById('viewerImg'),
         viewerVideo: document.getElementById('viewerVideo'),
+        viewerDriveIframe: document.getElementById('viewerDriveIframe'),
+        viewerDriveBtn: document.getElementById('viewerDriveBtn'),
         viewerPrevBtn: document.getElementById('viewerPrevBtn'),
         viewerNextBtn: document.getElementById('viewerNextBtn'),
         viewerCounter: document.getElementById('viewerCounter'),
@@ -1034,28 +1101,169 @@
           .join('');
       }
 
-      function switchDrawerTab(tab) {
-        state.drawerTab = tab;
-        const isGal = tab === 'gallery';
-        el.tabGalleryBtn.className = isGal
-          ? 'rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition'
-          : 'rounded-lg px-3 py-1 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
-        el.tabLogBtn.className = !isGal
-          ? 'rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition'
-          : 'rounded-lg px-3 py-1 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
-        el.galleryView.classList.toggle('hidden', !isGal);
-        el.galleryFilterGroup.classList.toggle('hidden', !isGal);
-        el.logList.classList.toggle('hidden', isGal);
-        if (isGal) renderGallery();
-        else renderLogs();
+      function getFilteredDriveGallery() {
+        if (state.galleryFilter === 'photo') return state.driveItems.filter((it) => it.type === 'photo');
+        if (state.galleryFilter === 'video') return state.driveItems.filter((it) => it.type === 'video');
+        return state.driveItems;
       }
 
-      function openViewerById(id) {
-        const list = getFilteredGallery();
+      function formatShortDate(iso) {
+        if (!iso) return '';
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' +
+            d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function renderDriveGallery() {
+        if (state.driveError) {
+          el.driveStatusBox.textContent = state.driveError;
+          el.driveStatusBox.classList.remove('hidden');
+        } else if (state.driveLoading) {
+          el.driveStatusBox.textContent = 'Memuat foto & video dari folder Google Drive bersama...';
+          el.driveStatusBox.classList.remove('hidden');
+        } else {
+          el.driveStatusBox.classList.add('hidden');
+        }
+
+        const items = getFilteredDriveGallery();
+        if (!items.length) {
+          el.driveGalleryGrid.innerHTML = '';
+          el.driveGalleryEmpty.classList.remove('hidden');
+          el.driveGalleryEmpty.textContent = state.driveLoading
+            ? 'Mengambil daftar file dari Google Drive...'
+            : state.driveItems.length
+              ? 'Tidak ada file pada filter ini.'
+              : 'Belum ada file atau tekan Muat Ulang untuk menyegarkan folder Drive bersama.';
+          return;
+        }
+
+        el.driveGalleryEmpty.classList.add('hidden');
+        el.driveGalleryGrid.innerHTML = items
+          .map((item) => {
+            const thumb = item.thumbnailUrl
+              ? '<img src="' + item.thumbnailUrl + '" alt="' + item.filename + '" class="h-full w-full object-cover" loading="lazy" />'
+              : '<div class="flex h-full w-full items-center justify-center bg-zinc-800 text-xs font-bold text-zinc-400">' + (item.type === 'video' ? 'VID' : 'IMG') + '</div>';
+            const playBadge = item.type === 'video'
+              ? '<span class="absolute inset-0 flex items-center justify-center bg-black/25"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 ring-1 ring-white/40"><svg class="h-3.5 w-3.5 translate-x-0.5 text-white" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span></span>'
+              : '';
+            return (
+              '<button type="button" data-drive-id="' + item.id + '" class="group relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-white/10 transition active:scale-95">' +
+              thumb +
+              playBadge +
+              '<span class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-1.5 pb-1 pt-3 text-[9px] font-semibold text-white">' +
+              '<span>' + (item.type === 'video' ? 'VID' : 'JPG') + '</span>' +
+              '<span class="text-zinc-300">' + formatBytes(item.size || 0) + '</span>' +
+              '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+      }
+
+      async function fetchDriveGallery() {
+        const base = state.settings.scriptUrl.trim();
+        const folderId = state.settings.folderId.trim();
+        if (!base) {
+          state.driveError = 'URL Google Apps Script belum diisi di Pengaturan.';
+          renderDriveGallery();
+          return;
+        }
+        state.driveLoading = true;
+        state.driveError = '';
+        el.driveSyncLabel.textContent = 'Memuat...';
+        renderDriveGallery();
+
+        const sep = base.includes('?') ? '&' : '?';
+        const url = base + sep + 'action=list&folderId=' + encodeURIComponent(folderId) + '&limit=60&t=' + Date.now();
+        try {
+          const res = await fetch(url, { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (!json || json.ok === false) {
+            throw new Error((json && json.error) || 'Respons tidak valid');
+          }
+          if (!Array.isArray(json.files)) {
+            throw new Error('Apps Script belum diperbarui ke versi dengan action=list.');
+          }
+          state.driveItems = json.files.map((f) => ({
+            id: f.id,
+            source: 'drive',
+            type: f.type || ((f.mimeType || '').startsWith('video/') ? 'video' : 'photo'),
+            filename: f.name || 'file',
+            size: Number(f.size) || 0,
+            timeStr: formatShortDate(f.createdAt),
+            thumbnailUrl: f.thumbnailUrl || ('https://drive.google.com/thumbnail?id=' + f.id + '&sz=w480'),
+            mediaUrl: f.mediaUrl || (
+              (f.mimeType || '').startsWith('video/')
+                ? 'https://drive.google.com/file/d/' + f.id + '/preview'
+                : 'https://drive.google.com/thumbnail?id=' + f.id + '&sz=w1200'
+            ),
+            viewUrl: f.viewUrl || ('https://drive.google.com/file/d/' + f.id + '/view'),
+            downloadUrl: f.downloadUrl || ('https://drive.google.com/uc?export=download&id=' + f.id),
+            status: 'sent',
+            note: 'Drive'
+          }));
+          state.driveLastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          el.driveSyncLabel.textContent = state.driveItems.length + ' file • ' + state.driveLastSync;
+        } catch (err) {
+          state.driveError = 'Gagal memuat galeri Drive bersama (' + (err.message || 'error') + '). Pastikan Apps Script sudah diperbarui dengan fungsi doGet action=list dan di-deploy ulang sebagai "Siapa saja".';
+          el.driveSyncLabel.textContent = 'Gagal memuat';
+        } finally {
+          state.driveLoading = false;
+          renderDriveGallery();
+        }
+      }
+
+      function switchDrawerTab(tab) {
+        state.drawerTab = tab;
+        const isDrive = tab === 'drive';
+        const isGal = tab === 'gallery';
+        const isLog = tab === 'log';
+
+        el.tabDriveBtn.className = isDrive
+          ? 'rounded-lg bg-emerald-500 py-1.5 text-[11px] font-semibold text-zinc-950 transition'
+          : 'rounded-lg py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
+        el.tabGalleryBtn.className = isGal
+          ? 'rounded-lg bg-emerald-500 py-1.5 text-[11px] font-semibold text-zinc-950 transition'
+          : 'rounded-lg py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
+        el.tabLogBtn.className = isLog
+          ? 'rounded-lg bg-emerald-500 py-1.5 text-[11px] font-semibold text-zinc-950 transition'
+          : 'rounded-lg py-1.5 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
+
+        el.driveGalleryView.classList.toggle('hidden', !isDrive);
+        el.galleryView.classList.toggle('hidden', !isGal);
+        el.logList.classList.toggle('hidden', !isLog);
+        el.galleryFilterGroup.classList.toggle('hidden', isLog);
+        el.refreshDriveBtn.classList.toggle('hidden', !isDrive);
+        el.clearLogBtn.classList.toggle('hidden', isDrive);
+        el.driveSyncLabel.classList.toggle('hidden', !isDrive);
+
+        if (isDrive) {
+          renderDriveGallery();
+          if (!state.driveItems.length && !state.driveLoading) fetchDriveGallery();
+        } else if (isGal) {
+          renderGallery();
+        } else {
+          renderLogs();
+        }
+      }
+
+      function getActiveViewerList() {
+        return state.viewerSource === 'drive' ? getFilteredDriveGallery() : getFilteredGallery();
+      }
+
+      function openViewerById(id, source) {
+        state.viewerSource = source || 'local';
+        const list = getActiveViewerList();
         let idx = list.findIndex((it) => it.id === id);
         if (idx === -1) {
           state.galleryFilter = 'all';
-          idx = state.logs.findIndex((it) => it.id === id);
+          const fallbackList = state.viewerSource === 'drive' ? state.driveItems : state.logs;
+          idx = fallbackList.findIndex((it) => it.id === id);
         }
         if (idx < 0) return;
         state.viewerIndex = idx;
@@ -1069,12 +1277,13 @@
           el.viewerVideo.removeAttribute('src');
           el.viewerVideo.load();
         } catch (e) {}
+        el.viewerDriveIframe.src = 'about:blank';
         el.mediaViewerModal.classList.add('hidden');
         state.viewerIndex = -1;
       }
 
       function renderViewer() {
-        const list = getFilteredGallery();
+        const list = getActiveViewerList();
         if (!list.length) {
           closeViewer();
           return;
@@ -1082,29 +1291,41 @@
         if (state.viewerIndex < 0) state.viewerIndex = 0;
         if (state.viewerIndex >= list.length) state.viewerIndex = list.length - 1;
         const item = list[state.viewerIndex];
+        const isDrive = state.viewerSource === 'drive';
         const st = getStatusMeta(item);
 
         el.viewerFilename.textContent = item.filename;
         el.viewerMeta.innerHTML =
           '<span>' + formatBytes(item.size) + '</span>' +
-          '<span>•</span><span>' + item.timeStr + '</span>' +
+          (item.timeStr ? '<span>•</span><span>' + item.timeStr + '</span>' : '') +
           (item.durationSec ? '<span>• ' + item.durationSec + ' dtk</span>' : '') +
           (item.elapsedMs != null ? '<span>• kirim ' + (item.elapsedMs / 1000).toFixed(1) + 's</span>' : '');
-        el.viewerStatusBadge.className = 'rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ' + st.cls;
-        el.viewerStatusBadge.textContent = st.label;
+        el.viewerStatusBadge.className = 'rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ' + (isDrive ? 'bg-sky-500/20 text-sky-300 ring-sky-500/30' : st.cls);
+        el.viewerStatusBadge.textContent = isDrive ? 'Drive Bersama' : st.label;
         el.viewerCounter.textContent = (state.viewerIndex + 1) + ' / ' + list.length;
 
         const mediaSrc = item.mediaUrl || item.thumbUrl || '';
-        el.viewerDownloadBtn.href = mediaSrc || '#';
+        el.viewerDownloadBtn.href = isDrive ? (item.downloadUrl || item.viewUrl || '#') : (mediaSrc || '#');
         el.viewerDownloadBtn.download = item.filename;
+        el.viewerDriveBtn.classList.toggle('hidden', !isDrive);
+        if (isDrive) el.viewerDriveBtn.href = item.viewUrl || '#';
+        el.viewerDeleteBtn.classList.toggle('hidden', isDrive);
 
-        if (item.type === 'video') {
-          el.viewerImg.classList.add('hidden');
+        // Hide all media elements first
+        el.viewerImg.classList.add('hidden');
+        el.viewerVideo.classList.add('hidden');
+        el.viewerDriveIframe.classList.add('hidden');
+        try { el.viewerVideo.pause(); } catch (e) {}
+
+        if (item.type === 'video' && isDrive) {
+          el.viewerDriveIframe.classList.remove('hidden');
+          el.viewerDriveIframe.src = mediaSrc;
+        } else if (item.type === 'video') {
+          el.viewerDriveIframe.src = 'about:blank';
           el.viewerVideo.classList.remove('hidden');
           el.viewerVideo.src = mediaSrc;
         } else {
-          try { el.viewerVideo.pause(); } catch (e) {}
-          el.viewerVideo.classList.add('hidden');
+          el.viewerDriveIframe.src = 'about:blank';
           el.viewerImg.classList.remove('hidden');
           el.viewerImg.src = mediaSrc;
         }
@@ -1674,17 +1895,19 @@
 
       // Modals (Galeri & Log + Lightbox)
       function openDrawer(tab) {
-        switchDrawerTab(tab || 'gallery');
+        switchDrawerTab(tab || 'drive');
         el.logModal.classList.remove('hidden');
       }
       el.openLogBtn.addEventListener('click', () => openDrawer('log'));
-      el.openLogQuickBtn.addEventListener('click', () => openDrawer('gallery'));
+      el.openLogQuickBtn.addEventListener('click', () => openDrawer('drive'));
       el.lastThumbBtn.addEventListener('click', () => {
-        if (state.logs.length) openViewerById(state.logs[0].id);
-        else openDrawer('gallery');
+        if (state.logs.length) openViewerById(state.logs[0].id, 'local');
+        else openDrawer('drive');
       });
+      el.tabDriveBtn.addEventListener('click', () => switchDrawerTab('drive'));
       el.tabGalleryBtn.addEventListener('click', () => switchDrawerTab('gallery'));
       el.tabLogBtn.addEventListener('click', () => switchDrawerTab('log'));
+      el.refreshDriveBtn.addEventListener('click', fetchDriveGallery);
       el.closeLogBtn.addEventListener('click', () => el.logModal.classList.add('hidden'));
       el.logModal.addEventListener('click', (e) => {
         if (e.target === el.logModal) el.logModal.classList.add('hidden');
@@ -1697,35 +1920,41 @@
         el.galleryFilterGroup.querySelectorAll('button').forEach((b) => {
           const act = b === btn;
           b.className = act
-            ? 'gfilter-btn rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40'
-            : 'gfilter-btn rounded-lg bg-zinc-800 px-2 py-1 text-[10px] font-medium text-zinc-300';
+            ? 'gfilter-btn rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40'
+            : 'gfilter-btn rounded-lg bg-zinc-800 px-2.5 py-1 text-[10px] font-medium text-zinc-300';
         });
+        renderDriveGallery();
         renderGallery();
       });
 
+      el.driveGalleryGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-drive-id]');
+        if (btn) openViewerById(btn.dataset.driveId, 'drive');
+      });
       el.galleryGrid.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-open-id]');
-        if (btn) openViewerById(btn.dataset.openId);
+        if (btn) openViewerById(btn.dataset.openId, 'local');
       });
       el.logList.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-open-id]');
-        if (btn) openViewerById(btn.dataset.openId);
+        if (btn) openViewerById(btn.dataset.openId, 'local');
       });
 
       el.closeViewerBtn.addEventListener('click', closeViewer);
       el.viewerPrevBtn.addEventListener('click', () => {
-        const list = getFilteredGallery();
+        const list = getActiveViewerList();
         if (!list.length) return;
         state.viewerIndex = (state.viewerIndex - 1 + list.length) % list.length;
         renderViewer();
       });
       el.viewerNextBtn.addEventListener('click', () => {
-        const list = getFilteredGallery();
+        const list = getActiveViewerList();
         if (!list.length) return;
         state.viewerIndex = (state.viewerIndex + 1) % list.length;
         renderViewer();
       });
       el.viewerDeleteBtn.addEventListener('click', () => {
+        if (state.viewerSource === 'drive') return;
         const list = getFilteredGallery();
         const item = list[state.viewerIndex];
         if (!item) return;
