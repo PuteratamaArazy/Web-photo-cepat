@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>FastCap Drive — Kamera Cepat Tanpa Antrean</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#121216',
+              800: '#1c1c22',
+              700: '#272730'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior: none;
+      height: 100%;
+    }
+    .safe-top { padding-top: max(env(safe-area-inset-top), 0.75rem); }
+    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 1rem); }
+    @keyframes shutterFlash {
+      0% { opacity: 0.75; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: shutterFlash 180ms ease-out forwards;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .rec-dot {
+      animation: pulseDot 1s ease-in-out infinite;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface-950 text-zinc-100 antialiased selection:bg-emerald-500/30">
+  <div id="app" class="mx-auto flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-surface-950 shadow-2xl sm:border-x sm:border-zinc-800/80">
+    <!-- Top Header -->
+    <header class="safe-top z-20 flex shrink-0 items-center justify-between gap-2 border-b border-zinc-800/80 bg-surface-900/95 px-3 pb-2.5 backdrop-blur">
+      <div class="flex min-w-0 items-center gap-2">
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="truncate text-sm font-semibold leading-tight text-white">FastCap Drive</h1>
+          <div class="flex items-center gap-1.5 text-[11px] leading-tight text-zinc-400">
+            <span id="netDot" class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span id="netLabel" class="truncate">Online • Tanpa antrean</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-1.5">
+        <a
+          id="driveLinkBtn"
+          href="https://drive.google.com/drive/folders/1-8hp9HHY3Ynx-tqvfQ2bJHuaQEkdzlLJ?usp=sharing"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Buka Folder Google Drive"
+          class="flex h-8 items-center gap-1 rounded-lg bg-zinc-800 px-2.5 text-[11px] font-medium text-zinc-200 transition hover:bg-zinc-700 active:scale-95"
+        >
+          <svg class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+          </svg>
+          <span>Drive</span>
+        </a>
+        <button
+          id="openLogBtn"
+          type="button"
+          title="Riwayat Upload"
+          class="relative flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-zinc-200 transition hover:bg-zinc-700 active:scale-95"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+          </svg>
+          <span id="inFlightBadge" class="hidden absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-zinc-950">0</span>
+        </button>
+        <button
+          id="openSettingsBtn"
+          type="button"
+          title="Pengaturan"
+          class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-zinc-200 transition hover:bg-zinc-700 active:scale-95"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Stats Strip -->
+    <div class="grid shrink-0 grid-cols-4 divide-x divide-zinc-800/80 border-b border-zinc-800/80 bg-surface-900/70 px-1 py-1.5 text-center">
+      <div>
+        <div id="statCaptured" class="text-xs font-bold tabular-nums text-white">0</div>
+        <div class="text-[10px] text-zinc-400">Diambil</div>
+      </div>
+      <div>
+        <div id="statSending" class="text-xs font-bold tabular-nums text-amber-400">0</div>
+        <div class="text-[10px] text-zinc-400">Kirim</div>
+      </div>
+      <div>
+        <div id="statSent" class="text-xs font-bold tabular-nums text-emerald-400">0</div>
+        <div class="text-[10px] text-zinc-400">Terkirim</div>
+      </div>
+      <div>
+        <div id="statFailed" class="text-xs font-bold tabular-nums text-rose-400">0</div>
+        <div class="text-[10px] text-zinc-400">Gagal</div>
+      </div>
+    </div>
+
+    <!-- Camera Viewfinder -->
+    <main class="relative flex-1 overflow-hidden bg-black">
+      <video id="cameraVideo" autoplay playsinline muted class="h-full w-full object-cover"></video>
+      <canvas id="captureCanvas" class="hidden"></canvas>
+
+      <!-- Flash Overlay -->
+      <div id="flashOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0"></div>
+
+      <!-- Camera Offline / Permission Fallback -->
+      <div id="cameraFallback" class="absolute inset-0 flex flex-col items-center justify-center bg-surface-950/95 px-6 text-center">
+        <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800/90 text-zinc-300 ring-1 ring-zinc-700">
+          <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <line x1="2" x2="22" y1="2" y2="22"/>
+          </svg>
+        </div>
+        <p id="fallbackTitle" class="text-sm font-semibold text-white">Kamera belum aktif</p>
+        <p id="fallbackDesc" class="mt-1 max-w-[260px] text-xs leading-relaxed text-zinc-400">
+          Tekan tombol di bawah untuk mengaktifkan kamera smartphone, atau gunakan mode simulasi untuk menguji upload.
+        </p>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <button id="startCamBtn" type="button" class="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-95">
+            Aktifkan Kamera
+          </button>
+          <button id="toggleDemoBtn" type="button" class="rounded-xl bg-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-200 ring-1 ring-zinc-700 transition hover:bg-zinc-700 active:scale-95">
+            Mode Simulasi
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Viewfinder Badges -->
+      <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="resBadge" class="rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold text-zinc-100 backdrop-blur-sm ring-1 ring-white/15">
+            480×360 • Q50%
+          </span>
+          <span id="burstBadge" class="rounded-full bg-emerald-500/20 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 backdrop-blur-sm ring-1 ring-emerald-400/30">
+            0.5/dtk • 5 foto
+          </span>
+        </div>
+
+        <div id="recordingPill" class="hidden items-center gap-1.5 rounded-full bg-rose-600/90 px-2.5 py-1 text-[10px] font-bold text-white shadow backdrop-blur-sm">
+          <span class="rec-dot h-2 w-2 rounded-full bg-white"></span>
+          <span id="recTimer">00:00</span>
+          <span id="recSizeEst" class="opacity-85">~0 KB</span>
+        </div>
+      </div>
+
+      <!-- Active Burst Progress Overlay -->
+      <div id="burstOverlay" class="pointer-events-none absolute inset-x-0 bottom-3 flex hidden justify-center px-4">
+        <div class="flex items-center gap-2.5 rounded-full bg-black/75 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-emerald-400/40 backdrop-blur-md">
+          <span class="rec-dot h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span id="burstProgressText">Foto 1/5 • Berikutnya 2.0s</span>
+        </div>
+      </div>
+
+      <!-- Floating Camera Controls (right edge) -->
+      <div class="absolute right-2.5 top-12 flex flex-col gap-2">
+        <button id="switchCamBtn" type="button" title="Ganti Kamera" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-zinc-100 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/80 active:scale-95">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+          </svg>
+        </button>
+        <button id="torchBtn" type="button" title="Flash / Senter" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-zinc-300 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/80 active:scale-95">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </button>
+        <button id="soundBtn" type="button" title="Suara Shutter" class="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-emerald-400 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/80 active:scale-95">
+          <svg id="soundIconOn" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundIconOff" class="hidden h-4 w-4 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" x2="17" y1="9" y2="15"/><line x1="17" x2="23" y1="9" y2="15"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Last Captured Mini Preview (bottom left) -->
+      <button id="lastThumbBtn" type="button" title="Lihat Riwayat" class="hidden absolute bottom-3 left-2.5 h-12 w-12 overflow-hidden rounded-xl border border-white/25 bg-black/70 shadow-lg transition active:scale-95">
+        <img id="lastThumbImg" alt="Foto terakhir" class="h-full w-full object-cover" />
+        <span id="lastThumbTag" class="absolute inset-x-0 bottom-0 bg-black/70 text-center text-[8px] font-bold uppercase text-white">JPG</span>
+      </button>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="pointer-events-none absolute inset-x-4 top-12 z-30 flex justify-center opacity-0 transition-opacity duration-200">
+        <div id="toastText" class="rounded-xl bg-zinc-900/95 px-3 py-1.5 text-center text-[11px] font-medium text-white shadow-lg ring-1 ring-white/15 backdrop-blur"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Dock -->
+    <section class="safe-bottom z-20 shrink-0 border-t border-zinc-800/90 bg-surface-900 px-3 pt-2.5">
+      <!-- Mode Switcher -->
+      <div class="mb-2.5 flex items-center justify-center">
+        <div class="grid w-full max-w-[260px] grid-cols-2 rounded-xl bg-surface-800 p-1 ring-1 ring-zinc-700/70">
+          <button id="modePhotoBtn" type="button" class="rounded-lg bg-emerald-500 py-1.5 text-xs font-semibold text-zinc-950 transition">
+            Foto Cepat
+          </button>
+          <button id="modeVideoBtn" type="button" class="rounded-lg py-1.5 text-xs font-semibold text-zinc-300 transition hover:text-white">
+            Video Rendah
+          </button>
+        </div>
+      </div>
+
+      <!-- Photo Options Panel -->
+      <div id="photoControls" class="mb-2.5 space-y-2 rounded-2xl bg-surface-800/80 p-2.5 ring-1 ring-zinc-800">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-zinc-400">Resolusi</span>
+          <div class="flex gap-1" id="photoResGroup">
+            <button type="button" data-res="320x240" class="res-btn rounded-lg bg-zinc-700/60 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition">240p</button>
+            <button type="button" data-res="480x360" class="res-btn rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40 transition">360p</button>
+            <button type="button" data-res="640x480" class="res-btn rounded-lg bg-zinc-700/60 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition">480p</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <div class="mb-1 flex items-center justify-between text-[11px]">
+              <span class="text-zinc-400">Kecepatan</span>
+              <span id="rateLabel" class="font-semibold text-emerald-300">0.5 /dtk (2.0s)</span>
+            </div>
+            <input id="rateSlider" type="range" min="0.2" max="2" step="0.1" value="0.5" class="h-1.5 w-full cursor-pointer rounded-lg bg-zinc-700" />
+          </div>
+          <div>
+            <div class="mb-1 flex items-center justify-between text-[11px]">
+              <span class="text-zinc-400">Kualitas JPEG</span>
+              <span id="qualityLabel" class="font-semibold text-zinc-200">50%</span>
+            </div>
+            <input id="qualitySlider" type="range" min="20" max="80" step="5" value="50" class="h-1.5 w-full cursor-pointer rounded-lg bg-zinc-700" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-zinc-400">Jumlah</span>
+          <div class="no-scrollbar flex items-center gap-1 overflow-x-auto" id="countGroup">
+            <button type="button" data-count="1" class="cnt-btn shrink-0 rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">1</button>
+            <button type="button" data-count="3" class="cnt-btn shrink-0 rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">3</button>
+            <button type="button" data-count="5" class="cnt-btn shrink-0 rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">5</button>
+            <button type="button" data-count="10" class="cnt-btn shrink-0 rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">10</button>
+            <button type="button" data-count="20" class="cnt-btn shrink-0 rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">20</button>
+            <button type="button" data-count="0" class="cnt-btn shrink-0 rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">∞</button>
+            <input id="customCountInput" type="number" min="1" max="200" value="5" aria-label="Jumlah foto kustom" class="w-12 shrink-0 rounded-lg border border-zinc-700 bg-surface-900 px-1.5 py-0.5 text-center text-[11px] font-semibold text-white outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Video Options Panel -->
+      <div id="videoControls" class="hidden mb-2.5 space-y-2 rounded-2xl bg-surface-800/80 p-2.5 ring-1 ring-zinc-800">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-zinc-400">Resolusi Video</span>
+          <div class="flex gap-1" id="videoResGroup">
+            <button type="button" data-vres="320x240" class="vres-btn rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40 transition">240p</button>
+            <button type="button" data-vres="480x360" class="vres-btn rounded-lg bg-zinc-700/60 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition">360p</button>
+            <button type="button" data-vres="640x480" class="vres-btn rounded-lg bg-zinc-700/60 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition">480p</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-medium text-zinc-400">Batas Durasi</span>
+          <div class="flex gap-1" id="videoDurGroup">
+            <button type="button" data-dur="5" class="dur-btn rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">5d</button>
+            <button type="button" data-dur="10" class="dur-btn rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">10d</button>
+            <button type="button" data-dur="15" class="dur-btn rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">15d</button>
+            <button type="button" data-dur="30" class="dur-btn rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">30d</button>
+            <button type="button" data-dur="0" class="dur-btn rounded-lg bg-zinc-700/60 px-2 py-1 text-[11px] font-medium text-zinc-300">Manual</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex-1">
+            <div class="mb-1 flex items-center justify-between text-[11px]">
+              <span class="text-zinc-400">Bitrate Rendah</span>
+              <span id="bitrateLabel" class="font-semibold text-zinc-200">250 kbps</span>
+            </div>
+            <input id="bitrateSlider" type="range" min="120" max="600" step="20" value="250" class="h-1.5 w-full cursor-pointer rounded-lg bg-zinc-700" />
+          </div>
+          <label class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-surface-900 px-2 py-1.5 text-[11px] text-zinc-300 ring-1 ring-zinc-700">
+            <input id="videoAudioCheck" type="checkbox" class="h-3.5 w-3.5 rounded accent-emerald-500" />
+            <span>Audio</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Primary Action Row -->
+      <div class="flex items-center justify-between gap-3 px-1">
+        <button id="singleShotBtn" type="button" class="flex h-12 w-20 flex-col items-center justify-center rounded-2xl bg-surface-800 text-[10px] font-semibold text-zinc-200 ring-1 ring-zinc-700 transition hover:bg-surface-700 active:scale-95">
+          <svg class="mb-0.5 h-4 w-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span id="singleShotLabel">1 Foto</span>
+        </button>
+
+        <button id="mainActionBtn" type="button" aria-label="Mulai Ambil" class="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-white/90 bg-transparent transition active:scale-95">
+          <span id="mainActionInner" class="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 transition-all duration-150">
+            <svg id="mainIconPhoto" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span id="mainIconStop" class="hidden h-5 w-5 rounded-sm bg-white"></span>
+          </span>
+        </button>
+
+        <button id="openLogQuickBtn" type="button" class="flex h-12 w-20 flex-col items-center justify-center rounded-2xl bg-surface-800 text-[10px] font-semibold text-zinc-200 ring-1 ring-zinc-700 transition hover:bg-surface-700 active:scale-95">
+          <svg class="mb-0.5 h-4 w-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+          <span>Galeri (<span id="logCountInline">0</span>)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Gallery & Upload Log Drawer / Modal -->
+    <div id="logModal" class="hidden fixed inset-0 z-40 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center">
+      <div class="flex h-[82dvh] max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl border border-zinc-800 bg-surface-900 shadow-2xl sm:rounded-3xl">
+        <div class="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">Galeri & Log Upload</h2>
+            <p class="text-[11px] text-zinc-400">Foto & video sesi ini • maks. 50 item terbaru</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="clearLogBtn" type="button" class="rounded-lg bg-zinc-800 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:bg-zinc-700">Bersihkan</button>
+            <button id="closeLogBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">✕</button>
+          </div>
+        </div>
+
+        <!-- Tabs: Galeri / Log -->
+        <div class="flex items-center justify-between gap-2 border-b border-zinc-800/80 bg-surface-950/50 px-3 py-2">
+          <div class="grid grid-cols-2 rounded-xl bg-surface-800 p-0.5 ring-1 ring-zinc-700/70">
+            <button id="tabGalleryBtn" type="button" class="rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition">Galeri</button>
+            <button id="tabLogBtn" type="button" class="rounded-lg px-3 py-1 text-[11px] font-semibold text-zinc-300 transition hover:text-white">Log Upload</button>
+          </div>
+          <div id="galleryFilterGroup" class="flex items-center gap-1">
+            <button type="button" data-gfilter="all" class="gfilter-btn rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">Semua</button>
+            <button type="button" data-gfilter="photo" class="gfilter-btn rounded-lg bg-zinc-800 px-2 py-1 text-[10px] font-medium text-zinc-300">Foto</button>
+            <button type="button" data-gfilter="video" class="gfilter-btn rounded-lg bg-zinc-800 px-2 py-1 text-[10px] font-medium text-zinc-300">Video</button>
+          </div>
+        </div>
+
+        <!-- Gallery Grid View -->
+        <div id="galleryView" class="flex-1 overflow-y-auto p-3">
+          <div id="galleryGrid" class="grid grid-cols-3 gap-2"></div>
+          <div id="galleryEmpty" class="py-12 text-center text-xs text-zinc-500">Belum ada foto atau video yang diambil.</div>
+        </div>
+
+        <!-- Log List View -->
+        <div id="logList" class="hidden flex-1 space-y-2 overflow-y-auto p-3">
+          <div class="py-10 text-center text-xs text-zinc-500">Belum ada foto atau video yang diambil.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Media Lightbox Viewer -->
+    <div id="mediaViewerModal" class="hidden fixed inset-0 z-50 flex flex-col bg-black/95">
+      <div class="safe-top flex shrink-0 items-center justify-between gap-2 border-b border-zinc-800/80 bg-surface-950/90 px-3 pb-2.5">
+        <div class="min-w-0">
+          <div id="viewerFilename" class="truncate text-xs font-semibold text-white">file.jpg</div>
+          <div id="viewerMeta" class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-zinc-400"></div>
+        </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <span id="viewerStatusBadge" class="rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1">Terkirim</span>
+          <button id="closeViewerBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700">✕</button>
+        </div>
+      </div>
+
+      <div class="relative flex flex-1 items-center justify-center overflow-hidden p-3">
+        <img id="viewerImg" alt="Pratinjau media" class="hidden max-h-full max-w-full rounded-xl object-contain" />
+        <video id="viewerVideo" controls playsinline class="hidden max-h-full max-w-full rounded-xl bg-black"></video>
+
+        <button id="viewerPrevBtn" type="button" title="Sebelumnya" class="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/20 backdrop-blur-sm transition hover:bg-black/85 active:scale-95">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="viewerNextBtn" type="button" title="Berikutnya" class="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/20 backdrop-blur-sm transition hover:bg-black/85 active:scale-95">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="safe-bottom flex shrink-0 items-center justify-between gap-2 border-t border-zinc-800/80 bg-surface-950/90 px-4 pt-2.5">
+        <span id="viewerCounter" class="text-[11px] font-medium text-zinc-400">1 / 1</span>
+        <div class="flex items-center gap-2">
+          <button id="viewerDeleteBtn" type="button" class="rounded-xl bg-zinc-800 px-3 py-2 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30 transition hover:bg-rose-500/15 active:scale-95">Hapus</button>
+          <a id="viewerDownloadBtn" download="" href="#" class="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-95">Unduh</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-40 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center">
+      <div class="flex max-h-[86dvh] w-full max-w-md flex-col rounded-t-3xl border border-zinc-800 bg-surface-900 shadow-2xl sm:rounded-3xl">
+        <div class="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+          <h2 class="text-sm font-semibold text-white">Pengaturan Upload Google Drive</h2>
+          <button id="closeSettingsBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">✕</button>
+        </div>
+
+        <div class="flex-1 space-y-3.5 overflow-y-auto p-4 text-xs">
+          <div>
+            <label for="scriptUrlInput" class="mb-1 block font-medium text-zinc-300">URL Google Apps Script (/exec)</label>
+            <input id="scriptUrlInput" type="url" class="w-full rounded-xl border border-zinc-700 bg-surface-950 px-3 py-2 text-[11px] text-white outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label for="folderIdInput" class="mb-1 block font-medium text-zinc-300">ID Folder Google Drive</label>
+            <input id="folderIdInput" type="text" class="w-full rounded-xl border border-zinc-700 bg-surface-950 px-3 py-2 text-[11px] text-white outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="prefixInput" class="mb-1 block font-medium text-zinc-300">Prefix Nama File</label>
+              <input id="prefixInput" type="text" maxlength="20" class="w-full rounded-xl border border-zinc-700 bg-surface-950 px-3 py-2 text-[11px] text-white outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="timeoutSelect" class="mb-1 block font-medium text-zinc-300">Batas Timeout</label>
+              <select id="timeoutSelect" class="w-full rounded-xl border border-zinc-700 bg-surface-950 px-3 py-2 text-[11px] text-white outline-none focus:border-emerald-500">
+                <option value="8000">8 detik (agresif)</option>
+                <option value="15000" selected>15 detik (standar)</option>
+                <option value="30000">30 detik (sinyal lemah)</option>
+                <option value="0">Tanpa batas</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2 rounded-2xl bg-surface-800/80 p-3 ring-1 ring-zinc-700/70">
+            <label class="flex cursor-pointer items-start gap-2.5">
+              <input id="noCorsCheck" type="checkbox" checked class="mt-0.5 h-4 w-4 rounded accent-emerald-500" />
+              <span>
+                <span class="block font-semibold text-zinc-100">Mode Fire-and-Forget (no-cors)</span>
+                <span class="text-[11px] leading-snug text-zinc-400">Direkomendasikan untuk Apps Script agar pengiriman langsung jalan tanpa terblokir preflight browser.</span>
+              </span>
+            </label>
+            <label class="flex cursor-pointer items-start gap-2.5">
+              <input id="payloadFormatCheck" type="checkbox" class="mt-0.5 h-4 w-4 rounded accent-emerald-500" />
+              <span>
+                <span class="block font-semibold text-zinc-100">Sertakan prefix Data URL (data:image/...)</span>
+                <span class="text-[11px] leading-snug text-zinc-400">Matikan jika Apps Script memakai Base64 mentah (<code>Utilities.base64Decode</code>).</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="rounded-2xl border border-zinc-800 bg-surface-950 p-3">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="font-semibold text-zinc-200">Referensi Kode Apps Script (doPost)</span>
+              <button id="copyGasBtn" type="button" class="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30 hover:bg-emerald-500/30">
+                Salin Kode
+              </button>
+            </div>
+            <pre id="gasCodeBlock" class="max-h-40 overflow-auto rounded-lg bg-surface-900 p-2 text-[10px] leading-relaxed text-zinc-300">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var folderId = data.folderId || "1-8hp9HHY3Ynx-tqvfQ2bJHuaQEkdzlLJ";
+  var folder = DriveApp.getFolderById(folderId);
+  var raw = (data.data || data.base64 || "").replace(/^data:.*;base64,/, "");
+  var bytes = Utilities.base64Decode(raw);
+  var blob = Utilities.newBlob(bytes, data.mimeType || "image/jpeg", data.filename || ("cap_" + Date.now() + ".jpg"));
+  var file = folder.createFile(blob);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, id: file.getId(), name: file.getName() }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button id="resetSettingsBtn" type="button" class="flex-1 rounded-xl bg-zinc-800 py-2.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-700">Reset Default</button>
+            <button id="saveSettingsBtn" type="button" class="flex-1 rounded-xl bg-emerald-500 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULTS = {
+        scriptUrl: 'https://script.google.com/macros/s/AKfycbzDoLzdnVWxOYWxnYQfzNodzD552Ghx7WE7y-WPZ0DDOPYBO-o4Oko3NApYxnBWUhHT/exec',
+        folderId: '1-8hp9HHY3Ynx-tqvfQ2bJHuaQEkdzlLJ',
+        prefix: 'FASTCAP',
+        timeoutMs: 15000,
+        noCors: true,
+        includeDataUrl: false
+      };
+
+      const STORAGE_KEY = 'fastcap_drive_settings_v1';
+      const MAX_LOGS = 50;
+
+      const state = {
+        mode: 'photo', // 'photo' | 'video'
+        facingMode: 'environment',
+        stream: null,
+        cameraReady: false,
+        demoMode: false,
+        torchOn: false,
+        soundOn: true,
+        photoRes: '480x360',
+        videoRes: '320x240',
+        quality: 0.5,
+        ratePerSec: 0.5, // default 0.5 foto/detik
+        shotCount: 5, // 0 = unlimited
+        videoDurSec: 10, // 0 = manual
+        videoBitrateKbps: 250,
+        videoAudio: false,
+        burstRunning: false,
+        burstTimer: null,
+        burstTickTimer: null,
+        burstDone: 0,
+        burstTarget: 5,
+        nextShotAt: 0,
+        mediaRecorder: null,
+        recChunks: [],
+        recStartedAt: 0,
+        recInterval: null,
+        recAutoStopTimer: null,
+        recBytes: 0,
+        recMimeType: '',
+        stats: { captured: 0, sending: 0, sent: 0, failed: 0 },
+        logs: [],
+        drawerTab: 'gallery',
+        galleryFilter: 'all',
+        viewerIndex: -1,
+        settings: loadSettings()
+      };
+
+      // DOM elements
+      const el = {
+        video: document.getElementById('cameraVideo'),
+        canvas: document.getElementById('captureCanvas'),
+        flash: document.getElementById('flashOverlay'),
+        fallback: document.getElementById('cameraFallback'),
+        fallbackTitle: document.getElementById('fallbackTitle'),
+        fallbackDesc: document.getElementById('fallbackDesc'),
+        startCamBtn: document.getElementById('startCamBtn'),
+        toggleDemoBtn: document.getElementById('toggleDemoBtn'),
+        switchCamBtn: document.getElementById('switchCamBtn'),
+        torchBtn: document.getElementById('torchBtn'),
+        soundBtn: document.getElementById('soundBtn'),
+        soundIconOn: document.getElementById('soundIconOn'),
+        soundIconOff: document.getElementById('soundIconOff'),
+        netDot: document.getElementById('netDot'),
+        netLabel: document.getElementById('netLabel'),
+        resBadge: document.getElementById('resBadge'),
+        burstBadge: document.getElementById('burstBadge'),
+        recordingPill: document.getElementById('recordingPill'),
+        recTimer: document.getElementById('recTimer'),
+        recSizeEst: document.getElementById('recSizeEst'),
+        burstOverlay: document.getElementById('burstOverlay'),
+        burstProgressText: document.getElementById('burstProgressText'),
+        lastThumbBtn: document.getElementById('lastThumbBtn'),
+        lastThumbImg: document.getElementById('lastThumbImg'),
+        lastThumbTag: document.getElementById('lastThumbTag'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toastText'),
+        statCaptured: document.getElementById('statCaptured'),
+        statSending: document.getElementById('statSending'),
+        statSent: document.getElementById('statSent'),
+        statFailed: document.getElementById('statFailed'),
+        inFlightBadge: document.getElementById('inFlightBadge'),
+        logCountInline: document.getElementById('logCountInline'),
+        modePhotoBtn: document.getElementById('modePhotoBtn'),
+        modeVideoBtn: document.getElementById('modeVideoBtn'),
+        photoControls: document.getElementById('photoControls'),
+        videoControls: document.getElementById('videoControls'),
+        rateSlider: document.getElementById('rateSlider'),
+        rateLabel: document.getElementById('rateLabel'),
+        qualitySlider: document.getElementById('qualitySlider'),
+        qualityLabel: document.getElementById('qualityLabel'),
+        customCountInput: document.getElementById('customCountInput'),
+        bitrateSlider: document.getElementById('bitrateSlider'),
+        bitrateLabel: document.getElementById('bitrateLabel'),
+        videoAudioCheck: document.getElementById('videoAudioCheck'),
+        singleShotBtn: document.getElementById('singleShotBtn'),
+        singleShotLabel: document.getElementById('singleShotLabel'),
+        mainActionBtn: document.getElementById('mainActionBtn'),
+        mainActionInner: document.getElementById('mainActionInner'),
+        mainIconPhoto: document.getElementById('mainIconPhoto'),
+        mainIconStop: document.getElementById('mainIconStop'),
+        openLogBtn: document.getElementById('openLogBtn'),
+        openLogQuickBtn: document.getElementById('openLogQuickBtn'),
+        closeLogBtn: document.getElementById('closeLogBtn'),
+        clearLogBtn: document.getElementById('clearLogBtn'),
+        logModal: document.getElementById('logModal'),
+        logList: document.getElementById('logList'),
+        tabGalleryBtn: document.getElementById('tabGalleryBtn'),
+        tabLogBtn: document.getElementById('tabLogBtn'),
+        galleryFilterGroup: document.getElementById('galleryFilterGroup'),
+        galleryView: document.getElementById('galleryView'),
+        galleryGrid: document.getElementById('galleryGrid'),
+        galleryEmpty: document.getElementById('galleryEmpty'),
+        mediaViewerModal: document.getElementById('mediaViewerModal'),
+        viewerFilename: document.getElementById('viewerFilename'),
+        viewerMeta: document.getElementById('viewerMeta'),
+        viewerStatusBadge: document.getElementById('viewerStatusBadge'),
+        viewerImg: document.getElementById('viewerImg'),
+        viewerVideo: document.getElementById('viewerVideo'),
+        viewerPrevBtn: document.getElementById('viewerPrevBtn'),
+        viewerNextBtn: document.getElementById('viewerNextBtn'),
+        viewerCounter: document.getElementById('viewerCounter'),
+        viewerDeleteBtn: document.getElementById('viewerDeleteBtn'),
+        viewerDownloadBtn: document.getElementById('viewerDownloadBtn'),
+        closeViewerBtn: document.getElementById('closeViewerBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        scriptUrlInput: document.getElementById('scriptUrlInput'),
+        folderIdInput: document.getElementById('folderIdInput'),
+        prefixInput: document.getElementById('prefixInput'),
+        timeoutSelect: document.getElementById('timeoutSelect'),
+        noCorsCheck: document.getElementById('noCorsCheck'),
+        payloadFormatCheck: document.getElementById('payloadFormatCheck'),
+        copyGasBtn: document.getElementById('copyGasBtn'),
+        gasCodeBlock: document.getElementById('gasCodeBlock'),
+        resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        driveLinkBtn: document.getElementById('driveLinkBtn')
+      };
+
+      let toastTimer = null;
+      let audioCtx = null;
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            return Object.assign({}, DEFAULTS, JSON.parse(raw));
+          }
+        } catch (e) {}
+        return Object.assign({}, DEFAULTS);
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
+        } catch (e) {}
+      }
+
+      function showToast(msg, ms) {
+        if (toastTimer) clearTimeout(toastTimer);
+        el.toastText.textContent = msg;
+        el.toast.classList.remove('opacity-0');
+        el.toast.classList.add('opacity-100');
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('opacity-100');
+          el.toast.classList.add('opacity-0');
+        }, ms || 2200);
+      }
+
+      function playBeep(freq, dur) {
+        if (!state.soundOn) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq || 880;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.06));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (dur || 0.06));
+        } catch (e) {}
+      }
+
+      function triggerFlash() {
+        el.flash.classList.remove('flash-active');
+        void el.flash.offsetWidth;
+        el.flash.classList.add('flash-active');
+      }
+
+      function parseRes(resStr) {
+        const parts = resStr.split('x');
+        return { w: Number(parts[0]) || 480, h: Number(parts[1]) || 360 };
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function formatTimestamp(d) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return (
+          d.getFullYear() +
+          pad(d.getMonth() + 1) +
+          pad(d.getDate()) +
+          '_' +
+          pad(d.getHours()) +
+          pad(d.getMinutes()) +
+          pad(d.getSeconds()) +
+          '_' +
+          String(d.getMilliseconds()).padStart(3, '0')
+        );
+      }
+
+      function updateNetworkIndicator() {
+        const online = navigator.onLine;
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (!online) {
+          el.netDot.className = 'inline-block h-1.5 w-1.5 rounded-full bg-rose-500';
+          el.netLabel.textContent = 'Offline • Tanpa antrean';
+          return;
+        }
+        let info = 'Online';
+        let color = 'bg-emerald-400';
+        if (conn && conn.effectiveType) {
+          info = conn.effectiveType.toUpperCase();
+          if (conn.rtt) info += ' ' + conn.rtt + 'ms';
+          if (conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g') {
+            color = 'bg-amber-400';
+          }
+        }
+        el.netDot.className = 'inline-block h-1.5 w-1.5 rounded-full ' + color;
+        el.netLabel.textContent = info + ' • Tanpa antrean';
+      }
+
+      function updateBadgesAndStats() {
+        const qPct = Math.round(state.quality * 100);
+        if (state.mode === 'photo') {
+          el.resBadge.textContent = state.photoRes.replace('x', '×') + ' • Q' + qPct + '%';
+          const cntText = state.shotCount === 0 ? '∞' : state.shotCount + ' foto';
+          el.burstBadge.textContent = state.ratePerSec.toFixed(1).replace(/\.0$/, '') + '/dtk • ' + cntText;
+          el.singleShotLabel.textContent = '1 Foto';
+        } else {
+          el.resBadge.textContent = state.videoRes.replace('x', '×') + ' • ' + state.videoBitrateKbps + ' kbps';
+          const dText = state.videoDurSec === 0 ? 'Manual' : state.videoDurSec + ' dtk';
+          el.burstBadge.textContent = 'Video • ' + dText;
+          el.singleShotLabel.textContent = 'Uji Foto';
+        }
+
+        const intervalSec = (1 / state.ratePerSec).toFixed(1);
+        el.rateLabel.textContent = state.ratePerSec.toFixed(1) + ' /dtk (' + intervalSec + 's)';
+        el.qualityLabel.textContent = qPct + '%';
+        el.bitrateLabel.textContent = state.videoBitrateKbps + ' kbps';
+
+        el.statCaptured.textContent = state.stats.captured;
+        el.statSending.textContent = state.stats.sending;
+        el.statSent.textContent = state.stats.sent;
+        el.statFailed.textContent = state.stats.failed;
+        el.logCountInline.textContent = state.logs.length;
+
+        if (state.stats.sending > 0) {
+          el.inFlightBadge.textContent = state.stats.sending;
+          el.inFlightBadge.classList.remove('hidden');
+        } else {
+          el.inFlightBadge.classList.add('hidden');
+        }
+      }
+
+      function updateActionButtonVisual() {
+        const active = state.burstRunning || (state.mediaRecorder && state.mediaRecorder.state === 'recording');
+        if (active) {
+          el.mainActionInner.className = 'flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500 text-white transition-all duration-150';
+          el.mainIconPhoto.classList.add('hidden');
+          el.mainIconStop.classList.remove('hidden');
+        } else if (state.mode === 'video') {
+          el.mainActionInner.className = 'flex h-12 w-12 items-center justify-center rounded-full bg-rose-500 text-white transition-all duration-150';
+          el.mainIconPhoto.classList.add('hidden');
+          el.mainIconStop.classList.add('hidden');
+          el.mainActionInner.innerHTML = '<span class="h-4 w-4 rounded-full bg-white"></span>';
+        } else {
+          el.mainActionInner.className = 'flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 transition-all duration-150';
+          el.mainActionInner.innerHTML =
+            '<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
+        }
+      }
+
+      function resetMainBtnChildrenIfNeeded() {
+        if (!el.mainActionInner.contains(el.mainIconStop)) {
+          el.mainActionInner.innerHTML = '';
+          el.mainActionInner.appendChild(el.mainIconPhoto);
+          el.mainActionInner.appendChild(el.mainIconStop);
+        }
+      }
+
+      function syncMainBtn() {
+        resetMainBtnChildrenIfNeeded();
+        const active = state.burstRunning || (state.mediaRecorder && state.mediaRecorder.state === 'recording');
+        if (active) {
+          el.mainActionInner.className = 'flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500 text-white transition-all duration-150';
+          el.mainIconPhoto.classList.add('hidden');
+          el.mainIconStop.classList.remove('hidden');
+        } else if (state.mode === 'video') {
+          el.mainActionInner.className = 'flex h-12 w-12 items-center justify-center rounded-full bg-rose-500 text-white transition-all duration-150';
+          el.mainIconPhoto.classList.add('hidden');
+          el.mainIconStop.classList.add('hidden');
+        } else {
+          el.mainActionInner.className = 'flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 transition-all duration-150';
+          el.mainIconPhoto.classList.remove('hidden');
+          el.mainIconStop.classList.add('hidden');
+        }
+      }
+
+      // Camera management
+      function stopStream() {
+        if (state.stream) {
+          state.stream.getTracks().forEach((t) => t.stop());
+          state.stream = null;
+        }
+        state.cameraReady = false;
+        state.torchOn = false;
+        el.torchBtn.classList.remove('text-amber-300');
+        el.torchBtn.classList.add('text-zinc-300');
+      }
+
+      async function startCamera() {
+        stopStream();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el.fallback.classList.remove('hidden');
+          el.fallbackTitle.textContent = 'Kamera tidak didukung';
+          el.fallbackDesc.textContent = 'Browser ini tidak mengizinkan akses kamera langsung. Gunakan HTTPS di smartphone atau aktifkan Mode Simulasi.';
+          return;
+        }
+
+        const resStr = state.mode === 'video' ? state.videoRes : state.photoRes;
+        const { w, h } = parseRes(resStr);
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: state.facingMode },
+              width: { ideal: w, max: 1280 },
+              height: { ideal: h, max: 960 }
+            },
+            audio: state.mode === 'video' && state.videoAudio
+          });
+          state.stream = stream;
+          state.cameraReady = true;
+          state.demoMode = false;
+          el.video.srcObject = stream;
+          el.fallback.classList.add('hidden');
+          showToast('Kamera aktif (' + state.facingMode.replace('environment', 'belakang').replace('user', 'depan') + ')');
+        } catch (err) {
+          state.cameraReady = false;
+          el.fallback.classList.remove('hidden');
+          el.fallbackTitle.textContent = 'Izin kamera belum diberikan';
+          el.fallbackDesc.textContent = 'Izinkan akses kamera pada browser smartphone, atau tekan Mode Simulasi untuk menguji upload.';
+          showToast('Gagal akses kamera: ' + (err.name || 'Error'), 2800);
+        }
+      }
+
+      function enableDemoMode() {
+        stopStream();
+        state.demoMode = true;
+        el.fallback.classList.add('hidden');
+        showToast('Mode simulasi aktif (canvas frame)');
+      }
+
+      async function toggleTorch() {
+        if (!state.stream) {
+          showToast('Aktifkan kamera terlebih dahulu');
+          return;
+        }
+        const track = state.stream.getVideoTracks()[0];
+        if (!track || !track.getCapabilities) {
+          showToast('Flash tidak tersedia di perangkat ini');
+          return;
+        }
+        const caps = track.getCapabilities();
+        if (!caps.torch) {
+          showToast('Flash tidak didukung kamera ini');
+          return;
+        }
+        state.torchOn = !state.torchOn;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: state.torchOn }] });
+          el.torchBtn.classList.toggle('text-amber-300', state.torchOn);
+          el.torchBtn.classList.toggle('text-zinc-300', !state.torchOn);
+          showToast(state.torchOn ? 'Flash menyala' : 'Flash mati');
+        } catch (e) {
+          state.torchOn = false;
+          showToast('Tidak dapat mengubah flash');
+        }
+      }
+
+      // Draw frame to canvas and return data URL + raw base64 + byte length
+      function capturePhotoFrame() {
+        const { w, h } = parseRes(state.photoRes);
+        const canvas = el.canvas;
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        if (state.cameraReady && el.video.videoWidth > 0) {
+          // Maintain aspect cover
+          const vw = el.video.videoWidth;
+          const vh = el.video.videoHeight;
+          const targetRatio = w / h;
+          const srcRatio = vw / vh;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (srcRatio > targetRatio) {
+            sw = vh * targetRatio;
+            sx = (vw - sw) / 2;
+          } else {
+            sh = vw / targetRatio;
+            sy = (vh - sh) / 2;
+          }
+          ctx.drawImage(el.video, sx, sy, sw, sh, 0, 0, w, h);
+        } else if (state.demoMode) {
+          // Simulated low-res frame
+          const grad = ctx.createLinearGradient(0, 0, w, h);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(1, '#064e3b');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(16,185,129,0.35)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(8, 8, w - 16, h - 16);
+          ctx.fillStyle = '#ecfdf5';
+          ctx.font = 'bold ' + Math.max(14, Math.round(h * 0.08)) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SIMULASI FASTCAP', w / 2, h / 2 - 8);
+          ctx.font = Math.max(11, Math.round(h * 0.055)) + 'px monospace';
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillText(new Date().toLocaleTimeString('id-ID'), w / 2, h / 2 + 18);
+          ctx.fillText(w + 'x' + h + ' • Q' + Math.round(state.quality * 100) + '%', w / 2, h / 2 + 40);
+        } else {
+          return null;
+        }
+
+        const dataUrl = canvas.toDataURL('image/jpeg', state.quality);
+        const base64 = dataUrl.split(',')[1];
+        const byteSize = Math.floor((base64.length * 3) / 4);
+        return { dataUrl, base64, byteSize, mimeType: 'image/jpeg', ext: 'jpg' };
+      }
+
+      function revokeEntryUrls(entry) {
+        if (!entry) return;
+        if (entry.thumbUrl && entry.thumbUrl.startsWith('blob:')) {
+          try { URL.revokeObjectURL(entry.thumbUrl); } catch (e) {}
+        }
+        if (entry.mediaUrl && entry.mediaUrl.startsWith('blob:') && entry.mediaUrl !== entry.thumbUrl) {
+          try { URL.revokeObjectURL(entry.mediaUrl); } catch (e) {}
+        }
+      }
+
+      function getFilteredGallery() {
+        if (state.galleryFilter === 'photo') return state.logs.filter((it) => it.type === 'photo');
+        if (state.galleryFilter === 'video') return state.logs.filter((it) => it.type === 'video');
+        return state.logs;
+      }
+
+      function getStatusMeta(item) {
+        if (item.status === 'sent') {
+          return { cls: 'bg-emerald-500/20 text-emerald-300 ring-emerald-500/30', label: item.note || 'Terkirim', dot: 'bg-emerald-400' };
+        }
+        if (item.status === 'timeout') {
+          return { cls: 'bg-rose-500/20 text-rose-300 ring-rose-500/30', label: 'Timeout', dot: 'bg-rose-400' };
+        }
+        if (item.status === 'error') {
+          return { cls: 'bg-rose-500/20 text-rose-300 ring-rose-500/30', label: item.note || 'Gagal', dot: 'bg-rose-400' };
+        }
+        return { cls: 'bg-amber-500/20 text-amber-300 ring-amber-500/30', label: 'Mengirim...', dot: 'bg-amber-400' };
+      }
+
+      function renderGallery() {
+        const items = getFilteredGallery();
+        if (!items.length) {
+          el.galleryGrid.innerHTML = '';
+          el.galleryEmpty.classList.remove('hidden');
+          el.galleryEmpty.textContent = state.logs.length
+            ? 'Tidak ada media pada filter ini.'
+            : 'Belum ada foto atau video yang diambil.';
+          return;
+        }
+        el.galleryEmpty.classList.add('hidden');
+        el.galleryGrid.innerHTML = items
+          .map((item) => {
+            const st = getStatusMeta(item);
+            const mediaContent = item.type === 'video'
+              ? '<div class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-950 text-zinc-200">' +
+                '<div class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">' +
+                '<svg class="h-4 w-4 translate-x-0.5 text-white" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
+                '</div>' +
+                '<span class="mt-1 text-[9px] font-semibold text-zinc-300">' + (item.durationSec ? item.durationSec + ' dtk' : 'VIDEO') + '</span>' +
+                '</div>'
+              : '<img src="' + (item.thumbUrl || item.mediaUrl || '') + '" alt="' + item.filename + '" class="h-full w-full object-cover" loading="lazy" />';
+
+            return (
+              '<button type="button" data-open-id="' + item.id + '" class="group relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-900 ring-1 ring-white/10 transition active:scale-95">' +
+              mediaContent +
+              '<span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-black/60 ' + st.dot + '" title="' + st.label + '"></span>' +
+              '<span class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-1.5 pb-1 pt-3 text-[9px] font-semibold text-white">' +
+              '<span>' + (item.type === 'video' ? 'VID' : 'JPG') + '</span>' +
+              '<span class="text-zinc-300">' + formatBytes(item.size) + '</span>' +
+              '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+      }
+
+      function switchDrawerTab(tab) {
+        state.drawerTab = tab;
+        const isGal = tab === 'gallery';
+        el.tabGalleryBtn.className = isGal
+          ? 'rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition'
+          : 'rounded-lg px-3 py-1 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
+        el.tabLogBtn.className = !isGal
+          ? 'rounded-lg bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-zinc-950 transition'
+          : 'rounded-lg px-3 py-1 text-[11px] font-semibold text-zinc-300 transition hover:text-white';
+        el.galleryView.classList.toggle('hidden', !isGal);
+        el.galleryFilterGroup.classList.toggle('hidden', !isGal);
+        el.logList.classList.toggle('hidden', isGal);
+        if (isGal) renderGallery();
+        else renderLogs();
+      }
+
+      function openViewerById(id) {
+        const list = getFilteredGallery();
+        let idx = list.findIndex((it) => it.id === id);
+        if (idx === -1) {
+          state.galleryFilter = 'all';
+          idx = state.logs.findIndex((it) => it.id === id);
+        }
+        if (idx < 0) return;
+        state.viewerIndex = idx;
+        renderViewer();
+        el.mediaViewerModal.classList.remove('hidden');
+      }
+
+      function closeViewer() {
+        try {
+          el.viewerVideo.pause();
+          el.viewerVideo.removeAttribute('src');
+          el.viewerVideo.load();
+        } catch (e) {}
+        el.mediaViewerModal.classList.add('hidden');
+        state.viewerIndex = -1;
+      }
+
+      function renderViewer() {
+        const list = getFilteredGallery();
+        if (!list.length) {
+          closeViewer();
+          return;
+        }
+        if (state.viewerIndex < 0) state.viewerIndex = 0;
+        if (state.viewerIndex >= list.length) state.viewerIndex = list.length - 1;
+        const item = list[state.viewerIndex];
+        const st = getStatusMeta(item);
+
+        el.viewerFilename.textContent = item.filename;
+        el.viewerMeta.innerHTML =
+          '<span>' + formatBytes(item.size) + '</span>' +
+          '<span>•</span><span>' + item.timeStr + '</span>' +
+          (item.durationSec ? '<span>• ' + item.durationSec + ' dtk</span>' : '') +
+          (item.elapsedMs != null ? '<span>• kirim ' + (item.elapsedMs / 1000).toFixed(1) + 's</span>' : '');
+        el.viewerStatusBadge.className = 'rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ' + st.cls;
+        el.viewerStatusBadge.textContent = st.label;
+        el.viewerCounter.textContent = (state.viewerIndex + 1) + ' / ' + list.length;
+
+        const mediaSrc = item.mediaUrl || item.thumbUrl || '';
+        el.viewerDownloadBtn.href = mediaSrc || '#';
+        el.viewerDownloadBtn.download = item.filename;
+
+        if (item.type === 'video') {
+          el.viewerImg.classList.add('hidden');
+          el.viewerVideo.classList.remove('hidden');
+          el.viewerVideo.src = mediaSrc;
+        } else {
+          try { el.viewerVideo.pause(); } catch (e) {}
+          el.viewerVideo.classList.add('hidden');
+          el.viewerImg.classList.remove('hidden');
+          el.viewerImg.src = mediaSrc;
+        }
+
+        el.viewerPrevBtn.classList.toggle('hidden', list.length <= 1);
+        el.viewerNextBtn.classList.toggle('hidden', list.length <= 1);
+      }
+
+      // Log rendering
+      function addLogEntry(entry) {
+        state.logs.unshift(entry);
+        if (state.logs.length > MAX_LOGS) {
+          const removed = state.logs.pop();
+          revokeEntryUrls(removed);
+        }
+        renderLogs();
+        renderGallery();
+        updateBadgesAndStats();
+      }
+
+      function renderLogs() {
+        if (!state.logs.length) {
+          el.logList.innerHTML = '<div class="py-10 text-center text-xs text-zinc-500">Belum ada foto atau video yang diambil.</div>';
+          return;
+        }
+
+        el.logList.innerHTML = state.logs
+          .map((item) => {
+            let statusCls = 'bg-amber-500/20 text-amber-300 ring-amber-500/30';
+            let statusLabel = 'Mengirim...';
+            if (item.status === 'sent') {
+              statusCls = 'bg-emerald-500/20 text-emerald-300 ring-emerald-500/30';
+              statusLabel = item.note || 'Terkirim';
+            } else if (item.status === 'timeout') {
+              statusCls = 'bg-rose-500/20 text-rose-300 ring-rose-500/30';
+              statusLabel = 'Timeout';
+            } else if (item.status === 'error') {
+              statusCls = 'bg-rose-500/20 text-rose-300 ring-rose-500/30';
+              statusLabel = item.note || 'Gagal';
+            }
+
+            const thumbHtml = item.thumbUrl
+              ? '<img src="' + item.thumbUrl + '" alt="thumb" class="h-11 w-11 shrink-0 rounded-lg object-cover ring-1 ring-white/10" />'
+              : '<div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-[10px] font-bold text-zinc-300 ring-1 ring-white/10">' +
+                (item.type === 'video' ? 'VID' : 'JPG') +
+                '</div>';
+
+            return (
+              '<button type="button" data-open-id="' + item.id + '" class="flex w-full items-center gap-2.5 rounded-xl bg-surface-800/80 p-2 text-left ring-1 ring-zinc-800 transition hover:bg-surface-800 active:scale-[0.99]">' +
+              thumbHtml +
+              '<div class="min-w-0 flex-1">' +
+              '<div class="truncate text-[11px] font-semibold text-zinc-100">' + item.filename + '</div>' +
+              '<div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-zinc-400">' +
+              '<span>' + formatBytes(item.size) + '</span>' +
+              '<span>•</span>' +
+              '<span>' + item.timeStr + '</span>' +
+              (item.elapsedMs != null ? '<span>• ' + (item.elapsedMs / 1000).toFixed(1) + 's</span>' : '') +
+              '</div>' +
+              '</div>' +
+              '<span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ' + statusCls + '">' +
+              statusLabel +
+              '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+      }
+
+      // ZERO-QUEUE FIRE-AND-FORGET UPLOAD
+      function fireUploadNow(payloadMeta) {
+        const startMs = Date.now();
+        const entry = {
+          id: payloadMeta.id,
+          type: payloadMeta.type,
+          filename: payloadMeta.filename,
+          size: payloadMeta.byteSize,
+          durationSec: payloadMeta.durationSec || 0,
+          timeStr: new Date().toLocaleTimeString('id-ID'),
+          thumbUrl: payloadMeta.thumbUrl,
+          mediaUrl: payloadMeta.mediaUrl || payloadMeta.thumbUrl || '',
+          status: 'sending',
+          note: '',
+          elapsedMs: null
+        };
+
+        state.stats.captured += 1;
+        state.stats.sending += 1;
+        addLogEntry(entry);
+
+        // Update mini thumbnail (both photo & video)
+        if (payloadMeta.thumbUrl) {
+          el.lastThumbImg.src = payloadMeta.thumbUrl;
+          el.lastThumbImg.classList.remove('hidden');
+          el.lastThumbTag.textContent = payloadMeta.ext.toUpperCase();
+          el.lastThumbBtn.classList.remove('hidden');
+        } else if (payloadMeta.type === 'video') {
+          el.lastThumbImg.classList.add('hidden');
+          el.lastThumbTag.textContent = 'VID';
+          el.lastThumbBtn.classList.remove('hidden');
+        }
+
+        const url = state.settings.scriptUrl.trim();
+        if (!url) {
+          entry.status = 'error';
+          entry.note = 'URL kosong';
+          state.stats.sending = Math.max(0, state.stats.sending - 1);
+          state.stats.failed += 1;
+          renderLogs();
+          updateBadgesAndStats();
+          return;
+        }
+
+        const dataValue = state.settings.includeDataUrl
+          ? 'data:' + payloadMeta.mimeType + ';base64,' + payloadMeta.base64
+          : payloadMeta.base64;
+
+        const bodyObj = {
+          folderId: state.settings.folderId.trim(),
+          filename: payloadMeta.filename,
+          name: payloadMeta.filename,
+          mimeType: payloadMeta.mimeType,
+          data: dataValue,
+          base64: dataValue
+        };
+
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        let timeoutHandle = null;
+        if (controller && state.settings.timeoutMs > 0) {
+          timeoutHandle = setTimeout(() => controller.abort(), state.settings.timeoutMs);
+        }
+
+        const fetchOptions = {
+          method: 'POST',
+          mode: state.settings.noCors ? 'no-cors' : 'cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj)
+        };
+        if (controller) fetchOptions.signal = controller.signal;
+
+        // Immediately dispatched without waiting for any prior request
+        fetch(url, fetchOptions)
+          .then((res) => {
+            if (timeoutHandle) clearTimeout(timeoutHandle);
+            entry.elapsedMs = Date.now() - startMs;
+            state.stats.sending = Math.max(0, state.stats.sending - 1);
+
+            if (state.settings.noCors) {
+              entry.status = 'sent';
+              entry.note = 'Terkirim';
+              state.stats.sent += 1;
+            } else if (res && res.ok) {
+              entry.status = 'sent';
+              entry.note = 'OK (' + res.status + ')';
+              state.stats.sent += 1;
+            } else {
+              entry.status = 'error';
+              entry.note = 'HTTP ' + (res ? res.status : '?');
+              state.stats.failed += 1;
+            }
+          })
+          .catch((err) => {
+            if (timeoutHandle) clearTimeout(timeoutHandle);
+            entry.elapsedMs = Date.now() - startMs;
+            state.stats.sending = Math.max(0, state.stats.sending - 1);
+            state.stats.failed += 1;
+            if (err && err.name === 'AbortError') {
+              entry.status = 'timeout';
+            } else {
+              entry.status = 'error';
+              entry.note = 'Sinyal/CORS';
+            }
+          })
+          .finally(() => {
+            renderLogs();
+            renderGallery();
+            if (!el.mediaViewerModal.classList.contains('hidden')) renderViewer();
+            updateBadgesAndStats();
+          });
+      }
+
+      // Take single photo and immediately fire upload
+      function takeOnePhoto() {
+        const frame = capturePhotoFrame();
+        if (!frame) {
+          showToast('Aktifkan kamera atau Mode Simulasi');
+          return false;
+        }
+        triggerFlash();
+        playBeep(920, 0.045);
+
+        const prefix = (state.settings.prefix || 'FASTCAP').replace(/[^a-zA-Z0-9_-]/g, '');
+        const filename = prefix + '_' + formatTimestamp(new Date()) + '.' + frame.ext;
+        fireUploadNow({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: 'photo',
+          filename,
+          mimeType: frame.mimeType,
+          ext: frame.ext,
+          base64: frame.base64,
+          byteSize: frame.byteSize,
+          thumbUrl: frame.dataUrl
+        });
+        return true;
+      }
+
+      // Burst photo loop
+      function stopBurst() {
+        state.burstRunning = false;
+        if (state.burstTimer) {
+          clearTimeout(state.burstTimer);
+          state.burstTimer = null;
+        }
+        if (state.burstTickTimer) {
+          clearInterval(state.burstTickTimer);
+          state.burstTickTimer = null;
+        }
+        el.burstOverlay.classList.add('hidden');
+        syncMainBtn();
+      }
+
+      function updateBurstText() {
+        const remain = Math.max(0, (state.nextShotAt - Date.now()) / 1000).toFixed(1);
+        const tgt = state.burstTarget === 0 ? '∞' : state.burstTarget;
+        el.burstProgressText.textContent = 'Foto ' + state.burstDone + '/' + tgt + ' • Berikutnya ' + remain + 's';
+      }
+
+      function startBurst() {
+        if (!state.cameraReady && !state.demoMode) {
+          showToast('Aktifkan kamera atau Mode Simulasi');
+          return;
+        }
+        stopBurst();
+        state.burstRunning = true;
+        state.burstDone = 0;
+        state.burstTarget = state.shotCount;
+        const intervalMs = Math.max(250, Math.round(1000 / state.ratePerSec));
+
+        el.burstOverlay.classList.remove('hidden');
+        syncMainBtn();
+
+        function fireStep() {
+          if (!state.burstRunning) return;
+          const ok = takeOnePhoto();
+          if (!ok) {
+            stopBurst();
+            return;
+          }
+          state.burstDone += 1;
+
+          if (state.burstTarget > 0 && state.burstDone >= state.burstTarget) {
+            showToast('Selesai: ' + state.burstDone + ' foto dikirim paralel');
+            stopBurst();
+            return;
+          }
+          state.nextShotAt = Date.now() + intervalMs;
+          updateBurstText();
+          state.burstTimer = setTimeout(fireStep, intervalMs);
+        }
+
+        state.burstTickTimer = setInterval(updateBurstText, 120);
+        fireStep();
+      }
+
+      // Low-resolution video recording
+      function pickVideoMimeType() {
+        const candidates = [
+          'video/webm;codecs=vp8,opus',
+          'video/webm;codecs=vp8',
+          'video/webm',
+          'video/mp4'
+        ];
+        if (!window.MediaRecorder) return '';
+        for (const c of candidates) {
+          if (MediaRecorder.isTypeSupported(c)) return c;
+        }
+        return '';
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const str = String(reader.result || '');
+            const idx = str.indexOf(',');
+            resolve(idx >= 0 ? str.slice(idx + 1) : str);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function stopVideoRecording() {
+        if (state.recInterval) {
+          clearInterval(state.recInterval);
+          state.recInterval = null;
+        }
+        if (state.recAutoStopTimer) {
+          clearTimeout(state.recAutoStopTimer);
+          state.recAutoStopTimer = null;
+        }
+        if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+          state.mediaRecorder.stop();
+        }
+        el.recordingPill.classList.add('hidden');
+        el.recordingPill.classList.remove('flex');
+        syncMainBtn();
+      }
+
+      function startVideoRecording() {
+        if (!window.MediaRecorder) {
+          showToast('Browser tidak mendukung perekaman video');
+          return;
+        }
+        if (!state.cameraReady && !state.demoMode) {
+          showToast('Aktifkan kamera atau Mode Simulasi');
+          return;
+        }
+
+        let recordStream = state.stream;
+        let demoInterval = null;
+        if (!state.cameraReady && state.demoMode) {
+          const { w, h } = parseRes(state.videoRes);
+          el.canvas.width = w;
+          el.canvas.height = h;
+          const ctx = el.canvas.getContext('2d');
+          demoInterval = setInterval(() => {
+            ctx.fillStyle = '#09090b';
+            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = '#10b981';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('SIMULASI VIDEO', w / 2, h / 2 - 6);
+            ctx.font = '12px monospace';
+            ctx.fillStyle = '#e4e4e7';
+            ctx.fillText(new Date().toLocaleTimeString('id-ID'), w / 2, h / 2 + 16);
+          }, 125);
+          recordStream = el.canvas.captureStream(8);
+        }
+
+        const mimeType = pickVideoMimeType();
+        state.recMimeType = mimeType || 'video/webm';
+        state.recChunks = [];
+        state.recBytes = 0;
+
+        const options = {
+          videoBitsPerSecond: state.videoBitrateKbps * 1000
+        };
+        if (state.videoAudio) options.audioBitsPerSecond = 24000;
+        if (mimeType) options.mimeType = mimeType;
+
+        try {
+          const recorder = new MediaRecorder(recordStream, options);
+          state.mediaRecorder = recorder;
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+              state.recChunks.push(ev.data);
+              state.recBytes += ev.data.size;
+            }
+          };
+
+          recorder.onstop = async () => {
+            if (demoInterval) clearInterval(demoInterval);
+            playBeep(540, 0.09);
+            const finalMime = (state.recMimeType || 'video/webm').split(';')[0];
+            const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+            const blob = new Blob(state.recChunks, { type: finalMime });
+            state.recChunks = [];
+            syncMainBtn();
+
+            if (blob.size === 0) {
+              showToast('Video kosong');
+              return;
+            }
+
+            try {
+              const base64 = await blobToBase64(blob);
+              const prefix = (state.settings.prefix || 'FASTCAP').replace(/[^a-zA-Z0-9_-]/g, '');
+              const filename = prefix + '_VID_' + formatTimestamp(new Date()) + '.' + ext;
+              const videoBlobUrl = URL.createObjectURL(blob);
+              const durationSec = Math.max(1, Math.round((Date.now() - state.recStartedAt) / 1000));
+              fireUploadNow({
+                id: Date.now() + '_vid_' + Math.random().toString(36).slice(2, 5),
+                type: 'video',
+                filename,
+                mimeType: finalMime,
+                ext,
+                base64,
+                byteSize: blob.size,
+                durationSec,
+                thumbUrl: '',
+                mediaUrl: videoBlobUrl
+              });
+              showToast('Video dikirim langsung (' + formatBytes(blob.size) + ')');
+            } catch (e) {
+              showToast('Gagal membaca video');
+            }
+          };
+
+          recorder.start(500);
+          playBeep(760, 0.07);
+          state.recStartedAt = Date.now();
+          el.recordingPill.classList.remove('hidden');
+          el.recordingPill.classList.add('flex');
+          syncMainBtn();
+
+          state.recInterval = setInterval(() => {
+            const sec = Math.floor((Date.now() - state.recStartedAt) / 1000);
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = String(sec % 60).padStart(2, '0');
+            el.recTimer.textContent = mm + ':' + ss;
+            el.recSizeEst.textContent = '~' + formatBytes(state.recBytes);
+          }, 250);
+
+          if (state.videoDurSec > 0) {
+            state.recAutoStopTimer = setTimeout(() => {
+              stopVideoRecording();
+            }, state.videoDurSec * 1000);
+          }
+        } catch (err) {
+          if (demoInterval) clearInterval(demoInterval);
+          showToast('Gagal mulai rekam: ' + (err.message || err.name));
+        }
+      }
+
+      // UI selection helpers
+      function setActiveChip(container, activeBtn, activeClasses, inactiveClasses) {
+        container.querySelectorAll('button').forEach((b) => {
+          const isAct = b === activeBtn;
+          activeClasses.forEach((c) => b.classList.toggle(c, isAct));
+          inactiveClasses.forEach((c) => b.classList.toggle(c, !isAct));
+        });
+      }
+
+      const CHIP_ON = ['bg-emerald-500/20', 'text-emerald-300', 'ring-1', 'ring-emerald-500/40', 'font-semibold'];
+      const CHIP_OFF = ['bg-zinc-700/60', 'text-zinc-300', 'font-medium'];
+
+      function switchMode(newMode) {
+        if (state.burstRunning) stopBurst();
+        if (state.mediaRecorder && state.mediaRecorder.state === 'recording') stopVideoRecording();
+        state.mode = newMode;
+
+        const isPhoto = newMode === 'photo';
+        el.modePhotoBtn.className = isPhoto
+          ? 'rounded-lg bg-emerald-500 py-1.5 text-xs font-semibold text-zinc-950 transition'
+          : 'rounded-lg py-1.5 text-xs font-semibold text-zinc-300 transition hover:text-white';
+        el.modeVideoBtn.className = !isPhoto
+          ? 'rounded-lg bg-rose-500 py-1.5 text-xs font-semibold text-white transition'
+          : 'rounded-lg py-1.5 text-xs font-semibold text-zinc-300 transition hover:text-white';
+
+        el.photoControls.classList.toggle('hidden', !isPhoto);
+        el.videoControls.classList.toggle('hidden', isPhoto);
+        updateBadgesAndStats();
+        syncMainBtn();
+
+        if (state.cameraReady) {
+          startCamera();
+        }
+      }
+
+      // Event Listeners
+      el.startCamBtn.addEventListener('click', startCamera);
+      el.toggleDemoBtn.addEventListener('click', enableDemoMode);
+      el.switchCamBtn.addEventListener('click', () => {
+        state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+        if (state.cameraReady) startCamera();
+        else showToast('Kamera dipilih: ' + (state.facingMode === 'environment' ? 'Belakang' : 'Depan'));
+      });
+      el.torchBtn.addEventListener('click', toggleTorch);
+      el.soundBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        el.soundIconOn.classList.toggle('hidden', !state.soundOn);
+        el.soundIconOff.classList.toggle('hidden', state.soundOn);
+        showToast(state.soundOn ? 'Suara shutter aktif' : 'Suara shutter senyap');
+      });
+
+      el.modePhotoBtn.addEventListener('click', () => switchMode('photo'));
+      el.modeVideoBtn.addEventListener('click', () => switchMode('video'));
+
+      document.getElementById('photoResGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-res]');
+        if (!btn) return;
+        state.photoRes = btn.dataset.res;
+        setActiveChip(document.getElementById('photoResGroup'), btn, CHIP_ON, CHIP_OFF);
+        updateBadgesAndStats();
+      });
+
+      document.getElementById('videoResGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-vres]');
+        if (!btn) return;
+        state.videoRes = btn.dataset.vres;
+        setActiveChip(document.getElementById('videoResGroup'), btn, CHIP_ON, CHIP_OFF);
+        updateBadgesAndStats();
+        if (state.cameraReady && state.mode === 'video') startCamera();
+      });
+
+      document.getElementById('countGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-count]');
+        if (!btn) return;
+        state.shotCount = Number(btn.dataset.count);
+        if (state.shotCount > 0) el.customCountInput.value = state.shotCount;
+        setActiveChip(document.getElementById('countGroup'), btn, CHIP_ON, CHIP_OFF);
+        updateBadgesAndStats();
+      });
+
+      el.customCountInput.addEventListener('input', () => {
+        const v = Math.max(1, Math.min(200, Number(el.customCountInput.value) || 1));
+        state.shotCount = v;
+        document.getElementById('countGroup').querySelectorAll('button').forEach((b) => {
+          const match = Number(b.dataset.count) === v;
+          CHIP_ON.forEach((c) => b.classList.toggle(c, match));
+          CHIP_OFF.forEach((c) => b.classList.toggle(c, !match));
+        });
+        updateBadgesAndStats();
+      });
+
+      document.getElementById('videoDurGroup').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-dur]');
+        if (!btn) return;
+        state.videoDurSec = Number(btn.dataset.dur);
+        setActiveChip(document.getElementById('videoDurGroup'), btn, CHIP_ON, CHIP_OFF);
+        updateBadgesAndStats();
+      });
+
+      el.rateSlider.addEventListener('input', () => {
+        state.ratePerSec = Number(el.rateSlider.value);
+        updateBadgesAndStats();
+      });
+
+      el.qualitySlider.addEventListener('input', () => {
+        state.quality = Number(el.qualitySlider.value) / 100;
+        updateBadgesAndStats();
+      });
+
+      el.bitrateSlider.addEventListener('input', () => {
+        state.videoBitrateKbps = Number(el.bitrateSlider.value);
+        updateBadgesAndStats();
+      });
+
+      el.videoAudioCheck.addEventListener('change', () => {
+        state.videoAudio = el.videoAudioCheck.checked;
+        if (state.cameraReady && state.mode === 'video') startCamera();
+      });
+
+      el.singleShotBtn.addEventListener('click', () => {
+        takeOnePhoto();
+      });
+
+      el.mainActionBtn.addEventListener('click', () => {
+        if (state.mode === 'photo') {
+          if (state.burstRunning) {
+            stopBurst();
+            showToast('Burst dihentikan');
+          } else if (state.shotCount === 1) {
+            takeOnePhoto();
+          } else {
+            startBurst();
+          }
+        } else {
+          if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+            stopVideoRecording();
+          } else {
+            startVideoRecording();
+          }
+        }
+      });
+
+      // Modals (Galeri & Log + Lightbox)
+      function openDrawer(tab) {
+        switchDrawerTab(tab || 'gallery');
+        el.logModal.classList.remove('hidden');
+      }
+      el.openLogBtn.addEventListener('click', () => openDrawer('log'));
+      el.openLogQuickBtn.addEventListener('click', () => openDrawer('gallery'));
+      el.lastThumbBtn.addEventListener('click', () => {
+        if (state.logs.length) openViewerById(state.logs[0].id);
+        else openDrawer('gallery');
+      });
+      el.tabGalleryBtn.addEventListener('click', () => switchDrawerTab('gallery'));
+      el.tabLogBtn.addEventListener('click', () => switchDrawerTab('log'));
+      el.closeLogBtn.addEventListener('click', () => el.logModal.classList.add('hidden'));
+      el.logModal.addEventListener('click', (e) => {
+        if (e.target === el.logModal) el.logModal.classList.add('hidden');
+      });
+
+      el.galleryFilterGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-gfilter]');
+        if (!btn) return;
+        state.galleryFilter = btn.dataset.gfilter;
+        el.galleryFilterGroup.querySelectorAll('button').forEach((b) => {
+          const act = b === btn;
+          b.className = act
+            ? 'gfilter-btn rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40'
+            : 'gfilter-btn rounded-lg bg-zinc-800 px-2 py-1 text-[10px] font-medium text-zinc-300';
+        });
+        renderGallery();
+      });
+
+      el.galleryGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-open-id]');
+        if (btn) openViewerById(btn.dataset.openId);
+      });
+      el.logList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-open-id]');
+        if (btn) openViewerById(btn.dataset.openId);
+      });
+
+      el.closeViewerBtn.addEventListener('click', closeViewer);
+      el.viewerPrevBtn.addEventListener('click', () => {
+        const list = getFilteredGallery();
+        if (!list.length) return;
+        state.viewerIndex = (state.viewerIndex - 1 + list.length) % list.length;
+        renderViewer();
+      });
+      el.viewerNextBtn.addEventListener('click', () => {
+        const list = getFilteredGallery();
+        if (!list.length) return;
+        state.viewerIndex = (state.viewerIndex + 1) % list.length;
+        renderViewer();
+      });
+      el.viewerDeleteBtn.addEventListener('click', () => {
+        const list = getFilteredGallery();
+        const item = list[state.viewerIndex];
+        if (!item) return;
+        const rawIdx = state.logs.findIndex((it) => it.id === item.id);
+        if (rawIdx >= 0) {
+          revokeEntryUrls(state.logs[rawIdx]);
+          state.logs.splice(rawIdx, 1);
+        }
+        renderLogs();
+        renderGallery();
+        updateBadgesAndStats();
+        if (!state.logs.length) el.lastThumbBtn.classList.add('hidden');
+        renderViewer();
+      });
+
+      el.clearLogBtn.addEventListener('click', () => {
+        state.logs.forEach(revokeEntryUrls);
+        state.logs = [];
+        el.lastThumbBtn.classList.add('hidden');
+        renderLogs();
+        renderGallery();
+        updateBadgesAndStats();
+      });
+
+      function populateSettingsForm() {
+        el.scriptUrlInput.value = state.settings.scriptUrl;
+        el.folderIdInput.value = state.settings.folderId;
+        el.prefixInput.value = state.settings.prefix;
+        el.timeoutSelect.value = String(state.settings.timeoutMs);
+        el.noCorsCheck.checked = Boolean(state.settings.noCors);
+        el.payloadFormatCheck.checked = Boolean(state.settings.includeDataUrl);
+      }
+
+      el.openSettingsBtn.addEventListener('click', () => {
+        populateSettingsForm();
+        el.settingsModal.classList.remove('hidden');
+      });
+      el.closeSettingsBtn.addEventListener('click', () => el.settingsModal.classList.add('hidden'));
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) el.settingsModal.classList.add('hidden');
+      });
+
+      el.saveSettingsBtn.addEventListener('click', () => {
+        state.settings.scriptUrl = el.scriptUrlInput.value.trim();
+        state.settings.folderId = el.folderIdInput.value.trim();
+        state.settings.prefix = el.prefixInput.value.trim() || 'FASTCAP';
+        state.settings.timeoutMs = Number(el.timeoutSelect.value) || 0;
+        state.settings.noCors = el.noCorsCheck.checked;
+        state.settings.includeDataUrl = el.payloadFormatCheck.checked;
+        if (state.settings.folderId) {
+          el.driveLinkBtn.href = 'https://drive.google.com/drive/folders/' + encodeURIComponent(state.settings.folderId) + '?usp=sharing';
+        }
+        saveSettings();
+        el.settingsModal.classList.add('hidden');
+        showToast('Pengaturan disimpan');
+      });
+
+      el.resetSettingsBtn.addEventListener('click', () => {
+        state.settings = Object.assign({}, DEFAULTS);
+        saveSettings();
+        populateSettingsForm();
+        el.driveLinkBtn.href = 'https://drive.google.com/drive/folders/' + DEFAULTS.folderId + '?usp=sharing';
+        showToast('Pengaturan direset ke default');
+      });
+
+      el.copyGasBtn.addEventListener('click', () => {
+        const text = el.gasCodeBlock.textContent;
+        const done = () => showToast('Kode Apps Script disalin');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+        } else {
+          fallbackCopy(text, done);
+        }
+      });
+
+      function fallbackCopy(text, cb) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (cb) cb();
+        } catch (e) {
+          showToast('Gagal menyalin otomatis');
+        }
+      }
+
+      window.addEventListener('online', updateNetworkIndicator);
+      window.addEventListener('offline', updateNetworkIndicator);
+      if (navigator.connection && navigator.connection.addEventListener) {
+        navigator.connection.addEventListener('change', updateNetworkIndicator);
+      }
+
+      // Init
+      updateNetworkIndicator();
+      updateBadgesAndStats();
+      syncMainBtn();
+    })();
+  </script>
+</body>
+</html>
